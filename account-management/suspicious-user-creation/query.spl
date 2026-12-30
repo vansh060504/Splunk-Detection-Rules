@@ -1,9 +1,11 @@
 index=main EventCode=4720
+| eval admin_account=mvindex(Account_Name,0), new_account=mvindex(Account_Name,1)
 | bin _time span=1h
-| stats count as user_created_count dc(TargetUserName) as users_created by Account_Name, Source_Network_Address, _time
-| where user_created_count >= 2 OR users_created >= 2
+| stats count as user_created_count dc(new_account) as users_created values(new_account) as new_accounts by admin_account ComputerName _time
 | eval risk=case(
-user_created_count>=10,"CRITICAL_USER_CREATION",
-user_created_count>=5,"HIGH_USER_CREATION",
-user_created_count>=2,"MEDIUM_USER_CREATION"
+    user_created_count>=10,"CRITICAL_USER_CREATION",
+    user_created_count>=5,"HIGH_USER_CREATION",
+    user_created_count>=2,"MEDIUM_USER_CREATION",
+    1=1,"LOW_USER_CREATION"
 )
+| table _time ComputerName admin_account users_created new_accounts risk
