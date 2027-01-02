@@ -10,6 +10,6 @@
 
 ## Splunk
 
-- eventstats Command
+- [streamstats Command](https://docs.splunk.com/Documentation/Splunk/latest/SearchReference/Streamstats)
 - stats Command
 - eval Command

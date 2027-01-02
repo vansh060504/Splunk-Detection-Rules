@@ -1,5 +1,9 @@
-index=main EventCode=4624 Account_Name!="*$" Account_Name!="ANONYMOUS LOGON"
+index=main EventCode=4624
+| eval user=lower(mvindex(Account_Name,-1))
+| where NOT match(user,"(\\$$|^-$|^system$|^anonymous logon$|^local service$|^network service$|^dwm-|^umfd-)")
+| where isnotnull(Source_Network_Address) AND NOT in(Source_Network_Address,"-","127.0.0.1","::1")
 | bin _time span=1h
-| stats dc(Account_Name) as user_count values(Account_Name) as accounts by Source_Network_Address, _time
-| where user_count >= 5
+| stats dc(user) as user_count values(user) as accounts by Source_Network_Address _time
+| where user_count>=5
 | eval risk="MULTI_ACCOUNT_ACCESS_SUSPICIOUS"
+| table _time Source_Network_Address user_count accounts risk

@@ -1,11 +1,14 @@
-index=main EventCode=4624 Account_Name!="*$"
-| eval hour=strftime(_time,"%H")
-| where hour<8 OR hour>=20
+index=main EventCode=4624 Logon_Type IN (2,7,10,11)
+| eval user=mvindex(Account_Name,-1)
+| where NOT match(user,"(?i)(\\$$|^-$|^SYSTEM$|^ANONYMOUS LOGON$|^LOCAL SERVICE$|^NETWORK SERVICE$|^DWM-|^UMFD-)")
+| eval hour=tonumber(strftime(_time,"%H")), weekday=tonumber(strftime(_time,"%w"))
+| where hour<8 OR hour>=20 OR weekday=0 OR weekday=6
 | bin _time span=15m
-| stats count as login_count dc(Source_Network_Address) as src_ips by Account_Name, _time
-| where login_count >= 2 OR src_ips > 1
+| stats count as login_count dc(Source_Network_Address) as src_ips values(Source_Network_Address) as source_ip by user _time
+| where login_count>=2 OR src_ips>1
 | eval risk=case(
-login_count>=10,"CRITICAL_AFTER_HOURS_ACTIVITY",
-login_count>=3,"HIGH_RISK_AFTER_HOURS",
-1=1,"MEDIUM_RISK_AFTER_HOURS"
+    login_count>=10,"CRITICAL_AFTER_HOURS_ACTIVITY",
+    login_count>=3,"HIGH_RISK_AFTER_HOURS",
+    1=1,"MEDIUM_RISK_AFTER_HOURS"
 )
+| table _time user source_ip login_count risk

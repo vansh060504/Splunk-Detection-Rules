@@ -1,12 +1,12 @@
 index=main EventCode=4648
-| where Account_Name!="SYSTEM"
-| where NOT match(Account_Name,"\\$$")
+| eval user=mvindex(Account_Name,0), target_account=mvindex(Account_Name,-1)
+| where user!="SYSTEM" AND user!="-" AND NOT match(user,"\\$$")
 | bin _time span=15m
-| stats count as explicit_logons values(Process_Name) as processes values(Network_Address) as source_ips values(Target_Server_Name) as target_servers by Account_Name ComputerName _time
+| stats count as explicit_logons values(target_account) as target_accounts values(Process_Name) as processes values(Network_Address) as source_ips values(Target_Server_Name) as target_servers by user ComputerName _time
 | where explicit_logons>=3
 | eval risk=case(
     explicit_logons>=10,"CRITICAL_EXPLICIT_CREDENTIAL_USAGE",
     explicit_logons>=5,"HIGH_EXPLICIT_CREDENTIAL_USAGE",
     1=1,"MEDIUM_EXPLICIT_CREDENTIAL_USAGE"
 )
-| table _time ComputerName Account_Name explicit_logons source_ips target_servers processes risk
+| table _time ComputerName user target_accounts target_servers source_ips processes explicit_logons risk

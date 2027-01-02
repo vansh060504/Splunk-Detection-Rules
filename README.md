@@ -86,6 +86,15 @@ The primary objectives of this repository are to:
 
 ---
 
+# Requirements and Field Notes
+
+- Queries assume classic (non-XML) Windows Security logs in `index=main`, with fields such as `Account_Name` and `ComputerName`. Change the index to match your environment.
+- Many Windows logon events contain two `Account Name` values: the subject and the target account. Rules use `mvindex(Account_Name,-1)` for the target account and `mvindex(Account_Name,0)` for the subject.
+- If your data is collected with `renderXml=true`, map the fields first (for example `TargetUserName` and `IpAddress`).
+- Thresholds are starting points. Tune them against your own baseline before enabling alerts.
+
+---
+
 # Detection Methodology
 
 Each detection included in this repository follows a structured detection engineering workflow designed to align with Security Operations Center (SOC) best practices.

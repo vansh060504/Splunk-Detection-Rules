@@ -1,6 +1,8 @@
 index=main EventCode=4625
-| where Account_Name!="-"
+| eval user=lower(mvindex(Account_Name,-1))
+| where user!="-" AND isnotnull(Source_Network_Address) AND NOT in(Source_Network_Address,"-","127.0.0.1","::1")
 | bin _time span=5m
-| stats count as fail_count dc(Account_Name) as user_count by Source_Network_Address, _time
-| where fail_count >= 30 OR (fail_count >= 20 AND user_count >= 3)
-| eval risk="BRUTE_FORCE_OR_PASSWORD_SPRAY"
+| stats count as fail_count dc(user) as user_count values(user) as targeted_users by Source_Network_Address _time
+| where fail_count>=30 OR (fail_count>=20 AND user_count>=3)
+| eval risk=if(user_count>=3,"PASSWORD_SPRAY","BRUTE_FORCE")
+| table _time Source_Network_Address fail_count user_count targeted_users risk

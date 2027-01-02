@@ -6,6 +6,7 @@ index=main EventCode=4672
     AND Account_Name!="NETWORK SERVICE"
     AND Account_Name!="ANONYMOUS LOGON"
     AND Account_Name!="-"
+    AND NOT match(Account_Name,"\\$$")
 | stats count as privileged_logons values(Privileges) as privileges latest(_time) as detection_time by ComputerName Account_Name
 | eval risk=case(
     privileged_logons>=15,"HIGH_PRIVILEGED_ACTIVITY",
